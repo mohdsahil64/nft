@@ -850,13 +850,11 @@ const getUsersUsdtBalances = async (req, res) => {
 
 /**
  * GET /api/admin/total-usdt
- * Returns total USDT from saved DB values using fast aggregation.
- * Triggers background stale-wallet refresh (non-blocking, max 50 at a time).
- * Scales to 10 lakh+ users — pure DB aggregation, O(1) with index.
+ * Returns total USDT from DB (populated by background sync job).
+ * Instant — no blockchain calls. Used for banner & filtering.
  */
 const getTotalUsdt = async (req, res) => {
   try {
-    // Pure MongoDB aggregation — instant regardless of user count
     const result = await NFTWallet.aggregate([
       { $match: { walletUsdtTotal: { $gt: 0 } } },
       { $group: { _id: null, total: { $sum: '$walletUsdtTotal' } } },
@@ -865,15 +863,134 @@ const getTotalUsdt = async (req, res) => {
     const totalFromDB = result.length > 0 ? result[0].total : 0;
     const userCount = await User.countDocuments({ walletAddress: { $ne: null, $exists: true } });
 
-    // Trigger background stale refresh (non-blocking) — only stale wallets
-    refreshStaleUsdtBalances().catch(() => {});
-
     return res.status(200).json({
       success: true,
       data: {
         totalUsdt: parseFloat(totalFromDB.toFixed(4)),
         userCount,
-        lastRefreshed: new Date().toISOString(),
+        lastSyncedAt: usdtSyncJob.lastSyncedAt,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * BACKGROUND USDT SYNC JOB
+ * Fetches ALL user wallets' USDT from blockchain (BSC + Polygon)
+ * and saves to DB for fast filtering/total calculations.
+ * Runs automatically on server start, then every 10 minutes.
+ * Can also be triggered manually via API.
+ */
+const usdtSyncJob = {
+  status: 'idle', // idle | running | done | error
+  processed: 0,
+  total: 0,
+  lastSyncedAt: null,
+  error: null,
+};
+
+const runUsdtSync = async () => {
+  const { getUSDTBalance } = require('../utils/usdtService');
+  try {
+    usdtSyncJob.status = 'running';
+    usdtSyncJob.error = null;
+
+    const users = await User.find({ walletAddress: { $ne: null, $exists: true } })
+      .select('_id walletAddress')
+      .lean();
+
+    // Dedupe by lowercase address
+    const addrToUser = {};
+    users.forEach((u) => {
+      const addr = (u.walletAddress || '').toLowerCase();
+      if (addr && !addrToUser[addr]) addrToUser[addr] = u._id;
+    });
+    const addresses = Object.keys(addrToUser);
+
+    usdtSyncJob.total = addresses.length;
+    usdtSyncJob.processed = 0;
+
+    const BATCH = 10; // 10 wallets × 2 chains = 20 concurrent RPC calls
+
+    for (let i = 0; i < addresses.length; i += BATCH) {
+      const batch = addresses.slice(i, i + BATCH);
+      const results = await Promise.all(
+        batch.map(async (addr) => {
+          const [bsc, polygon] = await Promise.all([
+            getUSDTBalance(addr, 'BSC'),
+            getUSDTBalance(addr, 'Polygon'),
+          ]);
+          return {
+            addr,
+            balance: (parseFloat(bsc || 0) || 0) + (parseFloat(polygon || 0) || 0),
+          };
+        })
+      );
+
+      // Batch update DB for performance
+      const bulkOps = [];
+      for (const r of results) {
+        const userId = addrToUser[r.addr];
+        if (userId) {
+          bulkOps.push({
+            updateOne: {
+              filter: { userId },
+              update: { walletUsdtTotal: r.balance, lastUpdated: new Date() },
+              upsert: true,
+            },
+          });
+        }
+      }
+      if (bulkOps.length > 0) {
+        await NFTWallet.bulkWrite(bulkOps).catch(() => {});
+      }
+
+      usdtSyncJob.processed += batch.length;
+    }
+
+    usdtSyncJob.status = 'done';
+    usdtSyncJob.lastSyncedAt = new Date().toISOString();
+  } catch (err) {
+    usdtSyncJob.status = 'error';
+    usdtSyncJob.error = err.message;
+  }
+};
+
+/**
+ * POST /api/admin/sync-usdt
+ * Manually trigger a fresh USDT sync from blockchain.
+ */
+const triggerUsdtSync = async (req, res) => {
+  try {
+    if (usdtSyncJob.status === 'running') {
+      return res.status(200).json({
+        success: true,
+        data: { status: 'running', processed: usdtSyncJob.processed, total: usdtSyncJob.total },
+      });
+    }
+    runUsdtSync(); // fire-and-forget
+    return res.status(202).json({ success: true, data: { status: 'running', processed: 0, total: 0 } });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * GET /api/admin/sync-usdt
+ * Returns sync status.
+ */
+const getUsdtSyncStatus = async (req, res) => {
+  try {
+    return res.status(200).json({
+      success: true,
+      data: {
+        status: usdtSyncJob.status,
+        processed: usdtSyncJob.processed,
+        total: usdtSyncJob.total,
+        lastSyncedAt: usdtSyncJob.lastSyncedAt,
+        error: usdtSyncJob.error,
       },
     });
   } catch (error) {
@@ -1183,6 +1300,8 @@ module.exports = {
   cancelTransferRequest,
   getUsersUsdtBalances,
   getTotalUsdt,
+  triggerUsdtSync,
+  getUsdtSyncStatus,
   getSwapHistory,
   getFMStats,
   setAnnouncement,

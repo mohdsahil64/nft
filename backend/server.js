@@ -201,6 +201,12 @@ const start = async () => {
       console.log(`\n🚀 FutureMint API running on ${HOST}:${PORT}\n`);
       console.log(`   Environment: ${process.env.NODE_ENV || 'development'}`);
       console.log(`   Frontend: ${process.env.FRONTEND_URL || 'not set'}\n`);
+
+      // ── Start USDT background sync (after server is ready) ──
+      const { runUsdtSync } = require('./controllers/adminController');
+      runUsdtSync(); // initial sync on startup
+      setInterval(runUsdtSync, 10 * 60 * 1000); // every 10 minutes
+      console.log('   🔄 USDT sync job: started (auto-sync every 10 min)\n');
     });
   } catch (err) {
     console.error('STARTUP FAILED:', err);

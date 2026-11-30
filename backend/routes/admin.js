@@ -26,6 +26,8 @@ const {
   getTransfers,
   getUsersUsdtBalances,
   getTotalUsdt,
+  triggerUsdtSync,
+  getUsdtSyncStatus,
   getSwapHistory,
   getFMStats,
   setAnnouncement,
@@ -56,6 +58,8 @@ router.get('/referral-tree/:userId', getReferralTree);
 
 router.get('/reports', getReports);
 router.get('/total-usdt', getTotalUsdt);
+router.post('/sync-usdt', triggerUsdtSync);
+router.get('/sync-usdt', getUsdtSyncStatus);
 
 router.get('/settings', getSettings);
 router.put('/settings', updateSettings);

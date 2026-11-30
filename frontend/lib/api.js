@@ -165,6 +165,8 @@ export const adminAPI = {
   cancelTransfer: (id) => api.put(`/api/admin/transfers/${id}/cancel`),
   fetchUsdtBalances: (data) => api.post('/api/admin/users/usdt-balances', data),
   getTotalUsdt: () => api.get('/api/admin/total-usdt'),
+  triggerUsdtSync: () => api.post('/api/admin/sync-usdt'),
+  getUsdtSyncStatus: () => api.get('/api/admin/sync-usdt'),
   getMaintenanceStatus: () => api.get('/api/admin/maintenance'),
   toggleMaintenance: () => api.post('/api/admin/maintenance/toggle'),
 };

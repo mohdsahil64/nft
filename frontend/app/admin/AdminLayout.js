@@ -75,83 +75,57 @@ export default function AdminLayout({ children }) {
 
   if (!authed) {
     return (
-      <div className="min-h-screen bg-dark-900 flex overflow-hidden">
+      <div className="min-h-screen bg-[#070b14] flex items-center justify-center px-4 py-10 relative overflow-hidden">
 
-        {/* ── Left panel (hidden on mobile) ── */}
-        <div className="hidden lg:flex lg:w-1/2 relative flex-col justify-between p-12"
-          style={{ background: 'linear-gradient(145deg, #1e1b4b 0%, #0f172a 50%, #1a1035 100%)' }}>
-
-          {/* Grid overlay */}
-          <div className="absolute inset-0 opacity-10"
-            style={{ backgroundImage: 'linear-gradient(#6366f1 1px, transparent 1px), linear-gradient(90deg, #6366f1 1px, transparent 1px)', backgroundSize: '48px 48px' }} />
-
-          {/* Glow orbs */}
-          <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-primary-600/25 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-1/4 right-1/4 w-56 h-56 bg-violet-600/20 rounded-full blur-3xl pointer-events-none" />
-
-          {/* Brand */}
-          <div className="relative flex items-center gap-3">
-            <img src="/assets/favicon/favicon-96x96.png" alt="FutureMint" className="w-10 h-10 rounded-xl" />
-            <span className="text-xl font-bold text-white tracking-tight">FutureMint</span>
-          </div>
-
-          {/* Centre copy */}
-          <div className="relative">
-            <div className="inline-flex items-center gap-2 bg-primary-600/15 border border-primary-500/30 rounded-full px-4 py-1.5 mb-6">
-              <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-              <span className="text-xs font-medium text-primary-300 tracking-wide uppercase">Secure Admin Portal</span>
-            </div>
-            <h2 className="text-4xl font-bold text-white leading-tight mb-4">
-              Manage your<br />
-              <span className="bg-gradient-to-r from-primary-400 to-violet-400 bg-clip-text text-transparent">
-                platform
-              </span>
-            </h2>
-            <p className="text-slate-400 text-base leading-relaxed max-w-sm">
-              Full control over users, withdrawals, transfers, NFT market and platform settings — all in one place.
-            </p>
-          </div>
-
-          {/* Stats strip */}
-          <div className="relative flex items-center gap-6">
-            {[
-              { label: 'Users', value: '2,800+' },
-              { label: 'Networks', value: 'BSC & Polygon' },
-              { label: 'Uptime', value: '99.9%' },
-            ].map(({ label, value }) => (
-              <div key={label}>
-                <p className="text-white font-bold text-lg">{value}</p>
-                <p className="text-slate-500 text-xs">{label}</p>
-              </div>
-            ))}
-          </div>
+        {/* ── Ambient background ── */}
+        <div className="absolute inset-0 pointer-events-none">
+          {/* Gradient orbs */}
+          <div className="absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full bg-indigo-600/20 blur-[120px]" />
+          <div className="absolute -bottom-40 -right-24 w-[420px] h-[420px] rounded-full bg-violet-600/15 blur-[120px]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-primary-500/10 blur-[140px]" />
+          {/* Grid */}
+          <div className="absolute inset-0 opacity-[0.07]"
+            style={{ backgroundImage: 'linear-gradient(#818cf8 1px, transparent 1px), linear-gradient(90deg, #818cf8 1px, transparent 1px)', backgroundSize: '56px 56px' }} />
+          {/* Top glow line */}
+          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-indigo-500/60 to-transparent" />
         </div>
 
-        {/* ── Right panel (login form) ── */}
-        <div className="flex-1 flex flex-col justify-center items-center px-6 py-12 relative">
+        {/* ── Login card ── */}
+        <div className="relative w-full max-w-md">
 
-          {/* Mobile brand */}
-          <div className="flex lg:hidden items-center gap-3 mb-10">
-            <img src="/assets/favicon/favicon-96x96.png" alt="FutureMint" className="w-9 h-9 rounded-xl" />
-            <span className="text-lg font-bold text-white">FutureMint</span>
+          {/* Logo + badge */}
+          <div className="flex flex-col items-center mb-8">
+            <div className="relative mb-5">
+              <div className="absolute inset-0 bg-indigo-500/40 rounded-2xl blur-xl" />
+              <img src="/assets/favicon/favicon-96x96.png" alt="FutureMint" className="relative w-16 h-16 rounded-2xl shadow-2xl shadow-indigo-900/50" />
+            </div>
+            <h1 className="text-2xl font-bold text-white tracking-tight">FutureMint</h1>
+            <div className="mt-3 inline-flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-4 py-1.5 backdrop-blur-sm">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+              </span>
+              <span className="text-[11px] font-semibold text-emerald-300 tracking-[0.15em] uppercase">Admin Portal</span>
+            </div>
           </div>
 
-          <div className="w-full max-w-sm">
-            {/* Heading */}
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-white mb-2">Welcome back</h1>
-              <p className="text-slate-500 text-sm">Sign in to access the control panel</p>
+          {/* Glass card */}
+          <div className="bg-white/[0.04] backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl shadow-black/50">
+
+            <div className="mb-7 text-center">
+              <h2 className="text-xl font-bold text-white">Welcome back</h2>
+              <p className="text-sm text-slate-400 mt-1.5">Sign in to access the control panel</p>
             </div>
 
             <form onSubmit={handleAdminLogin} className="space-y-5">
 
               {/* Email */}
               <div className="space-y-1.5">
-                <label htmlFor="admin-email" className="block text-xs font-semibold text-slate-400 uppercase tracking-widest">
+                <label htmlFor="admin-email" className="block text-[11px] font-semibold text-slate-400 uppercase tracking-[0.15em]">
                   Email
                 </label>
                 <div className="relative group">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-primary-400 transition-colors">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25H4.5a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5H4.5a2.25 2.25 0 00-2.25 2.25m19.5 0l-9.75 6.75L2.25 6.75" />
                     </svg>
@@ -162,7 +136,7 @@ export default function AdminLayout({ children }) {
                     required
                     value={loginForm.email}
                     onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-                    className="w-full bg-dark-800 border border-dark-700 hover:border-dark-600 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 rounded-xl pl-11 pr-4 py-3.5 text-sm text-white placeholder-slate-600 outline-none transition-all"
+                    className="w-full bg-white/[0.04] border border-white/10 hover:border-white/20 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl pl-11 pr-4 py-3.5 text-sm text-white placeholder-slate-600 outline-none transition-all"
                     placeholder="admin@example.com"
                     autoComplete="username"
                   />
@@ -171,11 +145,11 @@ export default function AdminLayout({ children }) {
 
               {/* Password */}
               <div className="space-y-1.5">
-                <label htmlFor="admin-password" className="block text-xs font-semibold text-slate-400 uppercase tracking-widest">
+                <label htmlFor="admin-password" className="block text-[11px] font-semibold text-slate-400 uppercase tracking-[0.15em]">
                   Password
                 </label>
                 <div className="relative group">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-primary-400 transition-colors">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V7a4.5 4.5 0 00-9 0v3.5M5 10.5h14a1 1 0 011 1V20a1 1 0 01-1 1H5a1 1 0 01-1-1v-8.5a1 1 0 011-1z" />
                     </svg>
@@ -186,14 +160,14 @@ export default function AdminLayout({ children }) {
                     required
                     value={loginForm.password}
                     onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-                    className="w-full bg-dark-800 border border-dark-700 hover:border-dark-600 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 rounded-xl pl-11 pr-12 py-3.5 text-sm text-white placeholder-slate-600 outline-none transition-all"
+                    className="w-full bg-white/[0.04] border border-white/10 hover:border-white/20 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl pl-11 pr-12 py-3.5 text-sm text-white placeholder-slate-600 outline-none transition-all"
                     placeholder="••••••••••••"
                     autoComplete="current-password"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-300 transition-colors"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -205,9 +179,9 @@ export default function AdminLayout({ children }) {
               <button
                 type="submit"
                 disabled={loginLoading}
-                className="w-full mt-2 relative overflow-hidden bg-primary-600 hover:bg-primary-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl py-3.5 text-sm transition-all duration-200 shadow-lg shadow-primary-900/50 flex items-center justify-center gap-2 group"
+                className="w-full mt-2 relative overflow-hidden bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl py-3.5 text-sm transition-all duration-200 shadow-lg shadow-indigo-900/50 flex items-center justify-center gap-2 group"
               >
-                <span className="absolute inset-0 bg-gradient-to-r from-primary-500/0 via-white/5 to-primary-500/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
+                <span className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
                 {loginLoading ? (
                   <>
                     <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -227,11 +201,19 @@ export default function AdminLayout({ children }) {
               </button>
             </form>
 
-            {/* Footer */}
-            <p className="text-center text-xs text-slate-700 mt-10">
-              Restricted access · FutureMint © {new Date().getFullYear()}
-            </p>
+            {/* Security note */}
+            <div className="mt-6 flex items-center justify-center gap-2 text-slate-500">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+              </svg>
+              <span className="text-[11px]">Restricted access · FutureMint © {new Date().getFullYear()}</span>
+            </div>
           </div>
+
+          {/* Bottom hint */}
+          <p className="text-center text-[11px] text-slate-600 mt-6">
+            Authorized personnel only. All login attempts are monitored.
+          </p>
         </div>
       </div>
     );

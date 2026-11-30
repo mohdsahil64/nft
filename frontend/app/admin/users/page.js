@@ -78,7 +78,8 @@ export default function AdminUsersPage() {
     } catch (_) {}
   };
 
-  // Fetch total USDT independently
+  // Fetch total USDT — instant from DB (populated by background sync).
+  // Refresh button triggers a fresh blockchain sync.
   const fetchTotalUsdt = async () => {
     setUsdtCalculating(true);
     try {
@@ -86,6 +87,23 @@ export default function AdminUsersPage() {
       setTotalUsdt(res.data.data.totalUsdt);
     } catch (_) {
       setTotalUsdt(null);
+    } finally {
+      setUsdtCalculating(false);
+    }
+  };
+
+  // Refresh USDT totals (re-fetch from DB & trigger background sync)
+  const handleRefreshUsdt = async () => {
+    setUsdtCalculating(true);
+    try {
+      // Trigger background sync (non-blocking)
+      adminAPI.triggerUsdtSync().catch(() => {});
+      // Re-fetch totals from DB immediately
+      const res = await adminAPI.getTotalUsdt();
+      setTotalUsdt(res.data.data.totalUsdt);
+      toast.success('Totals refreshed');
+    } catch (_) {
+      toast.error('Failed to refresh');
     } finally {
       setUsdtCalculating(false);
     }
@@ -198,198 +216,228 @@ export default function AdminUsersPage() {
 
   return (
     <AdminLayout currentPage="users">
-      {/* Total USDT Banner */}
-      <div className="bg-gradient-to-r from-emerald-900/30 to-dark-800 border border-emerald-700/30 rounded-xl p-4 mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-emerald-600/20 rounded-lg flex items-center justify-center">
-            <DollarSign className="w-5 h-5 text-emerald-400" />
+      {/* ── Total USDT Banner (theme colors) ── */}
+      <div className="relative overflow-hidden bg-gradient-to-r from-primary-900/40 via-dark-800 to-dark-800 border border-primary-700/30 rounded-xl p-4 mb-5">
+        <div className="absolute top-0 right-0 w-40 h-40 bg-primary-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <div className="absolute inset-0 bg-primary-500/30 rounded-lg blur-md" />
+              <div className="relative w-10 h-10 bg-primary-600/20 rounded-lg flex items-center justify-center border border-primary-500/30">
+                <DollarSign className="w-5 h-5 text-primary-400" />
+              </div>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold text-primary-300/80 uppercase tracking-wider mb-0.5">Total Users USDT</p>
+              <p className="text-xl sm:text-2xl font-bold text-white">
+                {usdtCalculating ? (
+                  <span className="flex items-center gap-2 text-sm text-slate-400">
+                    <Loader2 className="w-4 h-4 animate-spin" /> Loading...
+                  </span>
+                ) : totalUsdt !== null ? (
+                  `$${parseFloat(totalUsdt).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                ) : (
+                  <span className="text-sm text-slate-500">Failed to load</span>
+                )}
+              </p>
+              <p className="text-[10px] text-slate-500 mt-0.5">All Networks · Synced from Blockchain</p>
+            </div>
           </div>
-          <div>
-            <p className="text-xs text-slate-400">Total Users USDT (All Networks)</p>
-            <p className="text-lg sm:text-xl font-bold text-emerald-400">
-              {usdtCalculating ? (
-                <span className="flex items-center gap-2 text-sm text-slate-400">
-                  <Loader2 className="w-4 h-4 animate-spin" /> Calculating...
-                </span>
-              ) : totalUsdt !== null ? (
-                `$${parseFloat(totalUsdt).toFixed(2)}`
-              ) : (
-                <span className="text-sm text-slate-500">Failed to load</span>
-              )}
-            </p>
-          </div>
+          <button
+            onClick={handleRefreshUsdt}
+            disabled={usdtCalculating}
+            className="flex items-center gap-2 px-3 py-2 bg-primary-600 hover:bg-primary-500 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg text-xs font-medium text-white transition-all"
+          >
+            <Loader2 className={`w-3.5 h-3.5 ${usdtCalculating ? 'animate-spin' : ''}`} />
+            {usdtCalculating ? 'Refreshing...' : 'Refresh'}
+          </button>
         </div>
-        <button
-          onClick={fetchTotalUsdt}
-          disabled={usdtCalculating}
-          className="text-xs text-slate-400 hover:text-emerald-400 transition-colors disabled:opacity-50"
-        >
-          {usdtCalculating ? '' : 'Refresh'}
-        </button>
       </div>
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+      {/* ── Header & Search/Filter (theme colors) ── */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
         <div>
-          <h1 className="page-title mb-0">Users</h1>
-          <p className="text-xs text-slate-500 mt-1">{pagination.total || 0} registered</p>
+          <h1 className="text-xl font-bold text-white mb-0.5">Users</h1>
+          <p className="text-xs text-slate-500">{pagination.total || 0} registered users</p>
         </div>
-        <div className="flex gap-2 w-full sm:w-auto">
-          <div className="relative flex-1 sm:flex-none sm:w-44">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <div className="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
+          {/* Search */}
+          <div className="relative flex-1 sm:flex-none sm:w-56">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
               placeholder="Search mobile or wallet..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              className="input-field pl-10 w-full"
+              className="w-full bg-dark-800 border border-dark-700 hover:border-dark-600 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 rounded-lg pl-10 pr-3 py-2 text-sm text-white placeholder-slate-500 outline-none transition-all"
             />
           </div>
-          <div className="flex items-center gap-1">
-            <input
-              type="number"
-              placeholder="Min USDT"
-              value={minUsdt}
-              onChange={(e) => setMinUsdt(e.target.value)}
-              className="input-field w-24 sm:w-28 text-xs"
-            />
-            <button
-              onClick={() => { setUsdtFilterActive(!!minUsdt); setPage(1); }}
-              className={`px-3 py-2 rounded-lg text-xs font-medium transition-colors ${usdtFilterActive ? 'bg-emerald-600 text-white' : 'bg-dark-700 text-slate-400 hover:bg-dark-600'}`}
-            >
-              <DollarSign className="w-3.5 h-3.5" />
-            </button>
+          {/* USDT Filter */}
+          <div className="flex items-center gap-2">
+            <div className="relative w-56">
+              <DollarSign className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input
+                type="number"
+                placeholder="Min USDT"
+                value={minUsdt}
+                onChange={(e) => { setMinUsdt(e.target.value); setUsdtFilterActive(!!e.target.value); setPage(1); }}
+                className="w-full bg-dark-800 border border-dark-700 hover:border-dark-600 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 outline-none transition-all"
+              />
+            </div>
             {usdtFilterActive && (
               <button
                 onClick={() => { setMinUsdt(''); setUsdtFilterActive(false); setPage(1); }}
-                className="px-2 py-2 bg-red-900/30 text-red-400 rounded-lg text-xs hover:bg-red-900/50"
+                className="px-2.5 py-2 bg-red-900/20 border border-red-800/30 text-red-400 rounded-lg text-xs font-medium hover:bg-red-900/30 transition-all flex items-center gap-1"
               >
-                ✕
+                ✕ Clear
               </button>
             )}
           </div>
         </div>
       </div>
 
-      {/* Users List */}
+      {/* ── Users List (compact cards, theme colors) ── */}
       {loading ? (
-        <div className="space-y-3">{Array(4).fill(0).map((_, i) => <div key={i} className="card h-32 animate-pulse bg-dark-700" />)}</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          {Array(8).fill(0).map((_, i) => (
+            <div key={i} className="bg-dark-800 rounded-xl border border-dark-700 p-4 h-40 animate-pulse" />
+          ))}
+        </div>
       ) : loadError ? (
-        <div className="card text-center py-16">
+        <div className="bg-dark-800 rounded-xl border border-dark-700 text-center py-12">
           <AlertTriangle className="w-12 h-12 mx-auto mb-3 text-yellow-500" />
-          <p className="text-white font-medium mb-1">Failed to load users</p>
+          <p className="text-white font-semibold mb-1">Failed to load users</p>
           <p className="text-slate-500 text-sm mb-4">Server is slow or not responding. Try again.</p>
-          <button onClick={() => fetchUsers()} className="btn-primary text-sm px-6">
+          <button onClick={() => fetchUsers()} className="px-5 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg text-sm font-medium transition-colors">
             Retry
           </button>
         </div>
       ) : users.length === 0 ? (
-        <div className="card text-center py-16">
+        <div className="bg-dark-800 rounded-xl border border-dark-700 text-center py-12">
           <Users className="w-12 h-12 mx-auto mb-3 text-slate-600" />
-          <p className="text-slate-500">No users found</p>
+          <p className="text-slate-500 font-medium">No users found</p>
+          <p className="text-slate-600 text-xs mt-1">Try adjusting your search or filters</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
           {users.map((u) => (
-            <div key={u._id} className="bg-dark-800 rounded-xl border border-dark-700 p-4 hover:border-dark-600 transition-all">
-              {/* Row 1: Avatar + Name + Status */}
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-11 h-11 bg-primary-600/20 rounded-full flex items-center justify-center flex-shrink-0">
-                  <span className="text-base font-bold text-primary-400">{u.name?.charAt(0)?.toUpperCase()}</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-white text-sm truncate">{u.name}</p>
-                  <p className="text-xs text-slate-500 truncate">{u.email}</p>
-                </div>
-                {u.isBlocked
-                  ? <span className="badge badge-danger text-xs">Blocked</span>
-                  : u.isVerified
-                  ? <span className="badge badge-success text-xs">Active</span>
-                  : <span className="badge badge-warning text-xs">Pending</span>
-                }
-              </div>
+            <div key={u._id} className="group bg-dark-800 rounded-xl border border-dark-700 hover:border-primary-500/50 hover:shadow-lg hover:shadow-primary-900/10 transition-all duration-300 overflow-hidden">
+              {/* Header strip */}
+              <div className="h-1 bg-gradient-to-r from-primary-500 to-violet-500" />
 
-              {/* Row 2: Mobile + NFT + FM + USDT + Network */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-3">
-                <div className="bg-dark-700/70 rounded-lg px-3 py-2">
-                  <p className="text-xs text-slate-500">Mobile</p>
-                  <p className="text-sm font-medium text-white">{u.mobile}</p>
+              <div className="p-4">
+                {/* User info row */}
+                <div className="flex items-start gap-2.5 mb-3">
+                  <div className="relative flex-shrink-0">
+                    <div className="absolute inset-0 bg-primary-500/30 rounded-full blur-md group-hover:bg-primary-500/40 transition-all" />
+                    <div className="relative w-10 h-10 bg-primary-600/20 rounded-full flex items-center justify-center border border-primary-500/30">
+                      <span className="text-base font-bold text-primary-300">{u.name?.charAt(0)?.toUpperCase()}</span>
+                    </div>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-white text-sm truncate">{u.name}</p>
+                    <p className="text-[11px] text-slate-500 truncate">{u.email}</p>
+                    <p className="text-[11px] text-slate-600 mt-0.5">{u.mobile}</p>
+                  </div>
+                  {u.isBlocked
+                    ? <span className="flex-shrink-0 px-1.5 py-0.5 bg-red-900/30 border border-red-800/30 text-red-400 rounded text-[9px] font-semibold uppercase tracking-wider">Blocked</span>
+                    : u.isVerified
+                    ? <span className="flex-shrink-0 px-1.5 py-0.5 bg-emerald-900/30 border border-emerald-800/30 text-emerald-400 rounded text-[9px] font-semibold uppercase tracking-wider">Active</span>
+                    : <span className="flex-shrink-0 px-1.5 py-0.5 bg-amber-900/30 border border-amber-800/30 text-amber-400 rounded text-[9px] font-semibold uppercase tracking-wider">Pending</span>
+                  }
                 </div>
-                <div className="bg-dark-700/70 rounded-lg px-3 py-2">
-                  <p className="text-xs text-slate-500">NFT Balance</p>
-                  <p className="text-sm font-bold text-primary-400">{u.nftBalance?.toLocaleString() || 0}</p>
-                </div>
-                <div className="bg-dark-700/70 rounded-lg px-3 py-2">
-                  <p className="text-xs text-slate-500">FM Balance</p>
-                  <p className="text-sm font-bold text-yellow-400">{u.fmBalance?.toLocaleString() || 0}</p>
-                </div>
-                <div className="bg-dark-700/70 rounded-lg px-3 py-2">
-                  <p className="text-xs text-slate-500">Wallet USDT</p>
-                  <p className="text-sm font-bold text-emerald-400">
-                    ${parseFloat(u.walletUsdt || 0).toFixed(2)}
-                  </p>
-                </div>
-                <div className="bg-dark-700/70 rounded-lg px-3 py-2">
-                  <p className="text-xs text-slate-500">Network</p>
-                  <p className="text-sm font-medium text-white">{u.network}</p>
-                </div>
-              </div>
 
-              {/* Row 3: Phone + Wallet + Date */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 mb-3">
-              
+                {/* Stats grid (smaller) */}
+                <div className="grid grid-cols-3 gap-1.5 mb-3">
+                  <div className="bg-dark-700/50 rounded-lg p-1.5 text-center">
+                    <p className="text-[9px] text-slate-500 uppercase tracking-wider mb-0.5">NFT</p>
+                    <p className="text-xs font-bold text-primary-400">{u.nftBalance?.toLocaleString() || 0}</p>
+                  </div>
+                  <div className="bg-dark-700/50 rounded-lg p-1.5 text-center">
+                    <p className="text-[9px] text-slate-500 uppercase tracking-wider mb-0.5">FM</p>
+                    <p className="text-xs font-bold text-yellow-400">{u.fmBalance?.toLocaleString() || 0}</p>
+                  </div>
+                  <div className="bg-dark-700/50 rounded-lg p-1.5 text-center">
+                    <p className="text-[9px] text-slate-500 uppercase tracking-wider mb-0.5">USDT</p>
+                    <p className="text-xs font-bold text-emerald-400">${parseFloat(u.walletUsdt || 0).toFixed(2)}</p>
+                  </div>
+                </div>
+
+                {/* Wallet address (compact) */}
                 {u.walletAddress && (
                   <button
                     onClick={() => { navigator.clipboard.writeText(u.walletAddress); toast.success('Address copied!'); }}
-                    className="flex items-center gap-1.5 font-mono hover:text-primary-400 transition-colors break-all text-left"
-                    title="Click to copy"
+                    className="flex items-center gap-1.5 w-full bg-dark-700/30 hover:bg-dark-700/50 border border-dark-700/50 rounded-lg px-2 py-1.5 mb-3 transition-all group-hover:border-primary-500/30"
                   >
-                    🔗 <span className="break-all">{u.walletAddress}</span>
-                    <Copy className="w-3 h-3 flex-shrink-0" />
+                    <Wallet className="w-3 h-3 text-slate-500 group-hover:text-primary-400 transition-colors" />
+                    <span className="text-[10px] font-mono text-slate-400 truncate flex-1 text-left">{u.walletAddress}</span>
+                    <Copy className="w-2.5 h-2.5 text-slate-600 group-hover:text-primary-400 transition-colors" />
                   </button>
                 )}
-                <span>📅 {new Date(u.createdAt).toLocaleDateString()}</span>
-              </div>
 
-              {/* Row 4: Actions */}
-              <div className="flex flex-wrap gap-2 pt-3 border-t border-dark-700">
-                <button
-                  onClick={() => openTransferModal(u)}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-emerald-900/30 text-emerald-400 rounded-lg text-xs font-medium hover:bg-emerald-900/50 transition-colors"
-                >
-                  <Send className="w-3.5 h-3.5" /> Transfer USDT
-                </button>
-                <button
-                  onClick={() => openNFTModal(u)}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-primary-900/30 text-primary-400 rounded-lg text-xs font-medium hover:bg-primary-900/50 transition-colors"
-                >
-                  <Edit2 className="w-3.5 h-3.5" /> Adjust NFT
-                </button>
-                <button
-                  onClick={() => setBlockConfirm({ show: true, id: u._id, blocked: u.isBlocked })}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                    u.isBlocked
-                      ? 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'
-                      : 'bg-red-900/30 text-red-400 hover:bg-red-900/50'
-                  }`}
-                >
-                  {u.isBlocked ? <><CheckCircle className="w-3.5 h-3.5" /> Unblock</> : <><Ban className="w-3.5 h-3.5" /> Block</>}
-                </button>
+                {/* Network & Date */}
+                <div className="flex items-center justify-between text-[10px] text-slate-600 mb-3">
+                  <span className="flex items-center gap-1">
+                    <span className={`w-1.5 h-1.5 rounded-full ${u.network === 'BSC' ? 'bg-yellow-500' : 'bg-purple-500'}`} />
+                    {u.network}
+                  </span>
+                  <span>📅 {new Date(u.createdAt).toLocaleDateString()}</span>
+                </div>
+
+                {/* Actions (compact) */}
+                <div className="flex gap-1.5">
+                  <button
+                    onClick={() => openTransferModal(u)}
+                    className="flex-1 flex items-center justify-center gap-1 px-2 py-1.5 bg-emerald-900/20 hover:bg-emerald-900/30 border border-emerald-800/30 text-emerald-400 rounded-lg text-[11px] font-medium transition-all"
+                  >
+                    <Send className="w-3 h-3" /> Transfer
+                  </button>
+                  <button
+                    onClick={() => openNFTModal(u)}
+                    className="flex-1 flex items-center justify-center gap-1 px-2 py-1.5 bg-primary-900/20 hover:bg-primary-900/30 border border-primary-800/30 text-primary-400 rounded-lg text-[11px] font-medium transition-all"
+                  >
+                    <Edit2 className="w-3 h-3" /> NFT
+                  </button>
+                  <button
+                    onClick={() => setBlockConfirm({ show: true, id: u._id, blocked: u.isBlocked })}
+                    className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+                      u.isBlocked
+                        ? 'bg-emerald-900/20 hover:bg-emerald-900/30 border border-emerald-800/30 text-emerald-400'
+                        : 'bg-red-900/20 hover:bg-red-900/30 border border-red-800/30 text-red-400'
+                    }`}
+                  >
+                    {u.isBlocked ? <><CheckCircle className="w-3 h-3" /> Unblock</> : <><Ban className="w-3 h-3" /> Block</>}
+                  </button>
+                </div>
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Pagination */}
+      {/* ── Pagination (compact) ── */}
       {pagination.pages > 1 && (
-        <div className="flex items-center justify-between mt-6 pt-4 border-t border-dark-700">
-          <p className="text-xs text-slate-400">Page {pagination.page}/{pagination.pages}</p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-6 pt-4 border-t border-dark-700">
+          <p className="text-xs text-slate-500">
+            Page <span className="font-semibold text-white">{pagination.page}</span> of <span className="font-semibold text-white">{pagination.pages}</span>
+            <span className="mx-1.5 text-slate-700">·</span>
+            {pagination.total} total
+          </p>
           <div className="flex gap-2">
-            <button onClick={() => setPage(p => Math.max(1, p-1))} disabled={page === 1}
-              className="btn-secondary text-xs py-2 px-3 flex items-center gap-1"><ChevronLeft className="w-3 h-3" /> Prev</button>
-            <button onClick={() => setPage(p => Math.min(pagination.pages, p+1))} disabled={page === pagination.pages}
-              className="btn-secondary text-xs py-2 px-3 flex items-center gap-1">Next <ChevronRight className="w-3 h-3" /></button>
+            <button
+              onClick={() => setPage(p => Math.max(1, p-1))}
+              disabled={page === 1}
+              className="px-3 py-2 bg-dark-800 hover:bg-dark-700 border border-dark-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg text-xs font-medium text-white transition-all flex items-center gap-1.5"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" /> Prev
+            </button>
+            <button
+              onClick={() => setPage(p => Math.min(pagination.pages, p+1))}
+              disabled={page === pagination.pages}
+              className="px-3 py-2 bg-dark-800 hover:bg-dark-700 border border-dark-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg text-xs font-medium text-white transition-all flex items-center gap-1.5"
+            >
+              Next <ChevronRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       )}
