@@ -1204,6 +1204,7 @@ module.exports = {
   createTransferRequest,
   getUsersUsdtBalances,
   getTotalUsdt,
+  runUsdtSync,
   triggerUsdtSync,
   getUsdtSyncStatus,
   getSwapHistory,
