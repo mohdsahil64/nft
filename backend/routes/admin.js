@@ -23,7 +23,6 @@ const {
   requestEmailChange,
   confirmEmailChange,
   createTransferRequest,
-  getTransfers,
   getUsersUsdtBalances,
   getTotalUsdt,
   triggerUsdtSync,
@@ -68,7 +67,6 @@ router.get('/network-change-requests', getNetworkChangeRequests);
 router.put('/network-change-requests/:id', handleNetworkChangeRequest);
 
 router.post('/transfer-request', createTransferRequest);
-router.get('/transfers', getTransfers);
 router.get('/swap-history', getSwapHistory);
 router.get('/fm-stats', getFMStats);
 router.post('/announcement', setAnnouncement);

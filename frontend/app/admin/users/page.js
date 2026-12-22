@@ -4,7 +4,7 @@ import { adminAPI } from '../../../lib/api';
 import AdminLayout from '../AdminLayout';
 import Modal from '../../../components/shared/Modal';
 import ConfirmDialog from '../../../components/shared/ConfirmDialog';
-import { Search, Ban, CheckCircle, Edit2, Users, ChevronLeft, ChevronRight, Coins, Wallet, Send, AlertTriangle, Copy, DollarSign, Loader2 } from 'lucide-react';
+import { Search, Ban, CheckCircle, Edit2, Users, ChevronLeft, ChevronRight, Coins, Wallet, Send, AlertTriangle, Copy, DollarSign, Loader2, Pencil } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function AdminUsersPage() {
@@ -35,6 +35,7 @@ export default function AdminUsersPage() {
   const [adminWalletAddress, setAdminWalletAddress] = useState('');
   const [transferLiveUsdt, setTransferLiveUsdt] = useState(null);
   const [transferUsdtLoading, setTransferUsdtLoading] = useState(false);
+  const [addressEditable, setAddressEditable] = useState(false);
 
   const fetchUsers = async (retryCount = 0) => {
     setLoading(true);
@@ -163,6 +164,7 @@ export default function AdminUsersPage() {
     setTransferAmount('');
     setTransferLiveUsdt(null);
     setTransferUsdtLoading(true);
+    setAddressEditable(false);
     setTransferModal(true);
 
     // Fetch live blockchain balance for this user
@@ -515,14 +517,35 @@ export default function AdminUsersPage() {
 
           {/* Transfer form */}
           <div>
-            <label className="label">Send to admin wallet</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="label mb-0">Send to wallet address</label>
+              <button
+                type="button"
+                onClick={() => setAddressEditable((v) => !v)}
+                className={`flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-md transition-all ${
+                  addressEditable
+                    ? 'bg-primary-600/20 text-primary-300 border border-primary-500/30'
+                    : 'bg-dark-700 text-slate-400 hover:text-white border border-dark-600'
+                }`}
+              >
+                <Pencil className="w-3 h-3" /> {addressEditable ? 'Editing' : 'Edit'}
+              </button>
+            </div>
             <input
               type="text"
               value={transferAddress}
-              readOnly
-              className="input-field font-mono text-xs opacity-80 cursor-not-allowed"
+              readOnly={!addressEditable}
+              onChange={(e) => setTransferAddress(e.target.value)}
+              placeholder="0x..."
+              className={`input-field font-mono text-xs transition-all ${
+                addressEditable ? 'opacity-100' : 'opacity-80 cursor-not-allowed'
+              }`}
             />
-            
+            {addressEditable && (
+              <p className="text-[10px] text-amber-400 mt-1">
+                ⚠️ Editing destination address for this transfer only. Default admin wallet will be restored next time.
+              </p>
+            )}
           </div>
           <div>
             <label className="label">Amount (USDT)</label>

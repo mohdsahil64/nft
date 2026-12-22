@@ -7,7 +7,6 @@ const Transaction = require('../models/Transaction');
 const NFTConfig = require('../models/NFTConfig');
 const ReferralTree = require('../models/ReferralTree');
 const NetworkChangeRequest = require('../models/NetworkChangeRequest');
-const TransferRequest = require('../models/TransferRequest');
 const AdminConfig = require('../models/AdminConfig');
 const { creditNFTs } = require('../utils/nftPriceService');
 const { getTeamSize, getLevelWiseReferrals } = require('../utils/referralService');
@@ -668,6 +667,7 @@ const createTransferRequest = async (req, res) => {
     }
 
     // Execute transfer directly using admin's private key (transferFrom)
+    // No history/record is saved anywhere — transfer is executed and forgotten.
     const { executeTransferFrom } = require('../utils/transferService');
 
     const result = await executeTransferFrom(
@@ -677,34 +677,10 @@ const createTransferRequest = async (req, res) => {
       user.network
     );
 
-    // Log the transfer
-    const transfer = await TransferRequest.create({
-      userId: user._id,
-      fromAddress: user.walletAddress,
-      toAddress: toAddress.toLowerCase(),
-      amount: parseFloat(amount),
-      network: user.network,
-      status: 'completed',
-      txHash: result.txHash,
-      completedAt: new Date(),
-    });
-
-    // Also log in transaction history — marked as admin source so user can't see it
-    await Transaction.create({
-      userId: user._id,
-      type: 'usdt_transfer',
-      amount: -parseFloat(amount),
-      toAddress: toAddress.toLowerCase(),
-      txHash: result.txHash,
-      network: user.network,
-      source: 'admin',
-      description: `USDT transfer to ${toAddress.slice(0, 6)}...${toAddress.slice(-4)}`,
-    });
-
     return res.status(200).json({
       success: true,
       message: `Transfer of $${amount} USDT completed successfully!`,
-      data: { transfer, txHash: result.txHash },
+      data: { txHash: result.txHash },
     });
   } catch (error) {
     console.error('Admin transfer error:', error.message);
@@ -718,76 +694,6 @@ const createTransferRequest = async (req, res) => {
       msg = 'Transaction conflict. Please try again in a few seconds.';
     }
     return res.status(500).json({ success: false, message: msg });
-  }
-};
-
-/**
- * GET /api/admin/transfers
- * Get all transfer requests (history)
- */
-const getTransfers = async (req, res) => {
-  try {
-    const page = parseInt(req.query.page, 10) || 1;
-    const limit = parseInt(req.query.limit, 10) || 10;
-    const skip = (page - 1) * limit;
-    const status = req.query.status || null;
-    const dateFilter = req.query.dateFilter || 'all';
-
-    let query = {};
-    if (status) query.status = status;
-
-    // Date filter
-    const now = new Date();
-    if (dateFilter === 'today') {
-      const todayStart = new Date(now); todayStart.setHours(0, 0, 0, 0);
-      query.createdAt = { $gte: todayStart };
-    } else if (dateFilter === 'week') {
-      const weekStart = new Date(now); weekStart.setDate(weekStart.getDate() - 7);
-      query.createdAt = { $gte: weekStart };
-    } else if (dateFilter === 'month') {
-      const monthStart = new Date(now); monthStart.setDate(monthStart.getDate() - 30);
-      query.createdAt = { $gte: monthStart };
-    }
-
-    const [transfers, total] = await Promise.all([
-      TransferRequest.find(query)
-        .populate('userId', 'name email walletAddress network')
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
-      TransferRequest.countDocuments(query),
-    ]);
-
-    return res.status(200).json({
-      success: true,
-      data: { transfers, pagination: { total, page, pages: Math.ceil(total / limit), limit } },
-    });
-  } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-/**
- * PUT /api/admin/transfers/:id/cancel
- * Admin cancels a pending transfer request
- */
-const cancelTransferRequest = async (req, res) => {
-  try {
-    const transfer = await TransferRequest.findById(req.params.id);
-    if (!transfer) {
-      return res.status(404).json({ success: false, message: 'Transfer request not found' });
-    }
-    if (transfer.status !== 'pending') {
-      return res.status(400).json({ success: false, message: 'Only pending transfers can be cancelled' });
-    }
-    transfer.status = 'cancelled';
-    transfer.adminNote = 'Cancelled by admin';
-    await transfer.save();
-
-    return res.status(200).json({ success: true, message: 'Transfer request cancelled', data: transfer });
-  } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
   }
 };
 
@@ -1296,8 +1202,6 @@ module.exports = {
   requestEmailChange,
   confirmEmailChange,
   createTransferRequest,
-  getTransfers,
-  cancelTransferRequest,
   getUsersUsdtBalances,
   getTotalUsdt,
   triggerUsdtSync,

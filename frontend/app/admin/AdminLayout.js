@@ -14,7 +14,6 @@ const adminNavItems = [
   { label: 'Dashboard', href: '/admin', icon: LayoutDashboard },
   { label: 'All Users', href: '/admin/users', icon: Users },
   { label: 'Withdrawals', href: '/admin/withdrawals', icon: ArrowDownCircle },
-  { label: 'Admin Transfer', href: '/admin/transfers', icon: RefreshCw },
   { label: 'Users Swap History', href: '/admin/swaps', icon: RefreshCw },
   { label: 'NFT Market', href: '/admin/nft', icon: Coins },
   { label: 'FM Market', href: '/admin/fm', icon: Coins },
